@@ -1,0 +1,11 @@
+kolom;tipe;satuan;deskripsi;peran;sumber;ketentuan_penggunaan;tanggal_akses
+provinsi;kategori;-;Provinsi (struktur 38 provinsi, dari file P0 2024);Identitas;;Ketentuan Penggunaan BPS (https://www.bps.go.id/id/term-of-use);3 desember 2026
+wilayah;kategori;-;Nama kabupaten/kota yang sudah diseragamkan;Identitas / grup;;Ketentuan Penggunaan BPS (https://www.bps.go.id/id/term-of-use);3 desember 2026
+tahun;integer;tahun;2020-2024;Identitas / pembagian data;;Ketentuan Penggunaan BPS (https://www.bps.go.id/id/term-of-use);3 desember 2026
+tpt;float;persen;Tingkat Pengangguran Terbuka (kolom Jumlah);Target;https://www.bps.go.id/id/statistics-table/2/MjgyNCMy/tingkat-pengangguran-terbuka-menurut-jenis-kelamin-dan-kabupaten-kota.html;Ketentuan Penggunaan BPS (https://www.bps.go.id/id/term-of-use);3 desember 2026
+ahh;float;tahun;Angka Harapan Hidup, rata-rata sederhana L dan P;Fitur;https://www.bps.go.id/id/statistics-table/2/NDU1IzI=/angka-harapan-hidup--ahh--menurut-kabupaten-kota-dan-jenis-kelamin--tahun-.html;Ketentuan Penggunaan BPS (https://www.bps.go.id/id/term-of-use);3 desember 2026
+hls;float;tahun;[Metode Baru] Harapan Lama Sekolah;Fitur;https://www.bps.go.id/id/statistics-table/2/NDE3IzI=/-metode-baru--harapan-lama-sekolah.html;Ketentuan Penggunaan BPS (https://www.bps.go.id/id/term-of-use);3 desember 2026
+rls;float;tahun;Rata-rata Lama Sekolah, rata-rata sederhana L dan P;Fitur;https://www.bps.go.id/id/statistics-table/2/NDU5IzI=/rata-rata-lama-sekolah-rls-menurut-jenis-kelamin.html;Ketentuan Penggunaan BPS (https://www.bps.go.id/id/term-of-use);3 desember 2026
+p0;float;persen;Persentase penduduk miskin;Fitur;https://www.bps.go.id/id/statistics-table/2/NjIxIzI=/persentase-penduduk-miskin-menurut-kabupaten-kota.html;Ketentuan Penggunaan BPS (https://www.bps.go.id/id/term-of-use);3 desember 2026
+jpm;float;ribu jiwa;Jumlah penduduk miskin;Fitur;https://www.bps.go.id/id/statistics-table/2/NjE5IzI=/jumlah-penduduk-miskin-ribu-jiwa-menurut-kabupaten-kota.html;Ketentuan Penggunaan BPS (https://www.bps.go.id/id/term-of-use);3 desember 2026
+ppk;float;ribu Rp/orang/tahun;[Metode Baru] Pengeluaran per kapita disesuaikan;Fitur;https://www.bps.go.id/id/statistics-table/2/NDE2IzI=/-metode-baru--pengeluaran-per-kapita;Ketentuan Penggunaan BPS (https://www.bps.go.id/id/term-of-use);3 desember 2026

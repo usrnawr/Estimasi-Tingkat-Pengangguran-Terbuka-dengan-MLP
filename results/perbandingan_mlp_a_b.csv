@@ -1,0 +1,5 @@
+,uji 2024: RMSE,uji 2024: R²,GroupKFold: RMSE,GroupKFold: R²
+"MLP-A (tuning GroupKFold, hasil utama)",1.767 ± 0.044,0.177 ± 0.041,1.848 ± 0.003,0.422 ± 0.002
+"MLP-B (tuning temporal, post-hoc)",1.600 ± 0.118,0.323 ± 0.099,2.150 ± 0.093,0.216 ± 0.068
+Random Forest,1.516 ± 0.003,0.395 ± 0.002,1.853 ± 0.003,0.418 ± 0.002
+Linear Regression,1.898,0.051,1.936,0.365
