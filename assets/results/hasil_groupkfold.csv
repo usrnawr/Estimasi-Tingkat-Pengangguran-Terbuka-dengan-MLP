@@ -1,0 +1,6 @@
+Model,MAE_rata,RMSE_rata,R2_rata,RMSE_sd,R2_sd,n_seed
+Dummy (rata-rata latih),1.9141,2.4348,-0.0042,,,1
+Linear Regression,1.5124,1.9355,0.3654,,,1
+Ridge,1.512,1.9352,0.3656,,,1
+Random Forest,1.4254,1.8529,0.4184,0.0035,0.0022,10
+MLP (utama),1.4277,1.8476,0.4217,0.0032,0.002,10

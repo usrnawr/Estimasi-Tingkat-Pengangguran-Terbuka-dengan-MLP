@@ -1,0 +1,11 @@
+kolom,tipe,satuan,deskripsi,peran,sumber,ketentuan_penggunaan,tanggal_akses
+provinsi,kategori,-,"Provinsi (struktur 38 provinsi, dari file P0 2024)",Identitas,Badan Pusat Statistik (https://www.bps.go.id),Ketentuan Penggunaan BPS (https://www.bps.go.id/assets/term-of-use),ISI
+wilayah,kategori,-,Nama kabupaten/kota yang sudah diseragamkan,Identitas / grup,Badan Pusat Statistik (https://www.bps.go.id),Ketentuan Penggunaan BPS (https://www.bps.go.id/assets/term-of-use),ISI
+tahun,integer,tahun,2020-2024,Identitas / pembagian data,Badan Pusat Statistik (https://www.bps.go.id),Ketentuan Penggunaan BPS (https://www.bps.go.id/assets/term-of-use),ISI
+tpt,float,persen,Tingkat Pengangguran Terbuka (kolom Jumlah),Target,Badan Pusat Statistik (https://www.bps.go.id),Ketentuan Penggunaan BPS (https://www.bps.go.id/assets/term-of-use),ISI
+ahh,float,tahun,"Angka Harapan Hidup, rata-rata sederhana L dan P",Fitur,Badan Pusat Statistik (https://www.bps.go.id),Ketentuan Penggunaan BPS (https://www.bps.go.id/assets/term-of-use),ISI
+hls,float,tahun,[Metode Baru] Harapan Lama Sekolah,Fitur,Badan Pusat Statistik (https://www.bps.go.id),Ketentuan Penggunaan BPS (https://www.bps.go.id/assets/term-of-use),ISI
+rls,float,tahun,"Rata-rata Lama Sekolah, rata-rata sederhana L dan P",Fitur,Badan Pusat Statistik (https://www.bps.go.id),Ketentuan Penggunaan BPS (https://www.bps.go.id/assets/term-of-use),ISI
+p0,float,persen,Persentase penduduk miskin,Fitur,Badan Pusat Statistik (https://www.bps.go.id),Ketentuan Penggunaan BPS (https://www.bps.go.id/assets/term-of-use),ISI
+jpm,float,ribu jiwa,Jumlah penduduk miskin,Fitur,Badan Pusat Statistik (https://www.bps.go.id),Ketentuan Penggunaan BPS (https://www.bps.go.id/assets/term-of-use),ISI
+ppk,float,ribu Rp/orang/tahun,[Metode Baru] Pengeluaran per kapita disesuaikan,Fitur,Badan Pusat Statistik (https://www.bps.go.id),Ketentuan Penggunaan BPS (https://www.bps.go.id/assets/term-of-use),ISI

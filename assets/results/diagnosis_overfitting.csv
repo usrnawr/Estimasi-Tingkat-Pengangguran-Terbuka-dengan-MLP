@@ -1,0 +1,4 @@
+Model,RMSE_latih,RMSE_CV_latih,RMSE_uji_2024,R2_latih,R2_CV_latih,R2_uji_2024
+Linear Regression,1.9318,1.947,1.8983,0.4088,0.3894,0.0512
+Random Forest,1.205,1.8644,1.5159,0.77,0.4408,0.395
+MLP (utama),1.7808,1.8578,1.7226,0.4976,0.4444,0.2186

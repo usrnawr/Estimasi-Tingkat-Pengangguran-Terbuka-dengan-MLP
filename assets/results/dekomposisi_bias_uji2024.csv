@@ -1,0 +1,4 @@
+,MSE,bias^2,varians residual,porsi bias^2,R2 asli,R2 andai bias dikoreksi
+Linear Regression,3.6034,1.0047,2.5987,0.2788,0.0512,0.3157
+Random Forest,2.2978,0.7949,1.5029,0.3459,0.395,0.6043
+MLP seed 42,2.9675,0.7211,2.2463,0.243,0.2186,0.4085

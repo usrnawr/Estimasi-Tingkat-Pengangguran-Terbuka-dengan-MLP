@@ -1,0 +1,9 @@
+Skenario,Model,n_uji,R2_rata,RMSE_rata
+"Utama (log_jpm=False, 6 fitur, semua wilayah)",Linear Regression,514,0.0512,1.8983
+"Utama (log_jpm=False, 6 fitur, semua wilayah)",MLP,514,0.1772,1.7672
+log_jpm=True (dibalik),Linear Regression,514,0.0341,1.9152
+log_jpm=True (dibalik),MLP,514,0.1981,1.7442
+Tanpa PPK (5 fitur),Linear Regression,514,0.0865,1.8626
+Tanpa PPK (5 fitur),MLP,514,0.1806,1.7637
+Tanpa Papua (latih dan uji),Linear Regression,472,-0.0107,1.9062
+Tanpa Papua (latih dan uji),MLP,472,0.1356,1.7625

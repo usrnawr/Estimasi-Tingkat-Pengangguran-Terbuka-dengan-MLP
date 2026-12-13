@@ -1,0 +1,66 @@
+{
+  "target": "tpt",
+  "fitur": [
+    "ahh",
+    "hls",
+    "rls",
+    "p0",
+    "jpm",
+    "ppk"
+  ],
+  "latih": "2020-2023",
+  "uji": 2024,
+  "random_state": 42,
+  "seed_multi": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51
+  ],
+  "log_jpm": false,
+  "param_mlp": {
+    "learning_rate_init": 0.001,
+    "hidden_layer_sizes": [
+      64,
+      32,
+      16
+    ],
+    "early_stopping": false,
+    "alpha": 3.0,
+    "activation": "relu"
+  },
+  "param_mlp_b_posthoc": {
+    "learning_rate_init": 0.003,
+    "hidden_layer_sizes": [
+      64,
+      32,
+      16
+    ],
+    "early_stopping": true,
+    "alpha": 0.0001,
+    "activation": "tanh"
+  },
+  "alpha_ridge": 10.0,
+  "param_rf": {
+    "max_depth": 10,
+    "min_samples_leaf": 5,
+    "max_features": 0.5
+  },
+  "versi": {
+    "python": "3.12.3",
+    "pandas": "3.0.6",
+    "numpy": "2.5.4",
+    "scikit-learn": "1.9.1"
+  },
+  "hasil_uji_2024_mlp_seed42": {
+    "MAE": 1.3942683767039121,
+    "RMSE": 1.722637069589764,
+    "R2": 0.21863131011641268
+  }
+}
