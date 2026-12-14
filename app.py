@@ -36,6 +36,8 @@ TARGET = CONFIG.get("target", "tpt")
 TEST_YEAR = int(CONFIG.get("uji", 2024))
 TRAIN_PERIOD = CONFIG.get("latih", "2020-2023")
 SEED = int(CONFIG.get("random_state", 42))
+TRAIN_START, TRAIN_END = (int(x) for x in str(TRAIN_PERIOD).split("-"))
+EXPECTED_TEST_ROWS = 514  # jumlah kabupaten/kota pada data uji 2024 (Tahap 4)
 
 # Model yang benar-benar tersedia sebagai artefak .joblib.
 # MLP-A adalah model utama Tahap 4. MLP-B hanya eksperimen post-hoc.
@@ -46,6 +48,7 @@ MODEL_INFO = {
         "role": "Model utama penelitian",
         "color": "#C4527F",
         "status": "Utama",
+        "ranked": True,
     },
     "Linear Regression": {
         "file": "lr_tpt.joblib",
@@ -53,6 +56,7 @@ MODEL_INFO = {
         "role": "Baseline",
         "color": "#D99A36",
         "status": "Baseline",
+        "ranked": True,
     },
     "Random Forest": {
         "file": "rf_tpt.joblib",
@@ -60,6 +64,7 @@ MODEL_INFO = {
         "role": "Model pembanding",
         "color": "#26977B",
         "status": "Pembanding",
+        "ranked": True,
     },
     "MLP-B (post-hoc)": {
         "file": "mlp_b_tpt.joblib",
@@ -67,8 +72,10 @@ MODEL_INFO = {
         "role": "Eksperimen tambahan temporal (post-hoc)",
         "color": "#8272B5",
         "status": "Post-hoc",
+        "ranked": False,  # post-hoc: tidak boleh dipakai untuk memilih model terbaik
     },
 }
+RANKED_MODELS = [name for name, info in MODEL_INFO.items() if info["ranked"]]
 
 FEATURE_INFO = {
     "ahh": ("AHH", "Angka Harapan Hidup", "tahun", 70.085),
@@ -188,7 +195,7 @@ def make_predictions(data: pd.DataFrame, models: dict) -> pd.DataFrame:
 
     if "tahun" in output.columns:
         output["kelompok_data"] = np.select(
-            [output["tahun"] <= TEST_YEAR - 1, output["tahun"] == TEST_YEAR],
+            [output["tahun"].between(TRAIN_START, TRAIN_END), output["tahun"] == TEST_YEAR],
             [f"Data latih ({TRAIN_PERIOD})", f"Data uji ({TEST_YEAR})"],
             default="Di luar periode penelitian",
         )
@@ -219,6 +226,49 @@ def calculate_metrics(predictions: pd.DataFrame):
     return test, pd.DataFrame(rows)
 
 
+def stage4_check(metrics: pd.DataFrame) -> pd.DataFrame:
+    """Bandingkan metrik hasil hitung app dengan angka acuan Tahap 4.
+
+    Acuan MLP-A: konfigurasi.json (seed 42, artefak yang sama dengan yang dimuat app).
+    Acuan Linear Regression: hasil_uji_2024.csv (model deterministik, tanpa seed).
+    """
+    refs = {}
+    cfg_ref = CONFIG.get("hasil_uji_2024_mlp_seed42")
+    if cfg_ref:
+        refs["MLP-A (utama)"] = {
+            "MAE": cfg_ref["MAE"], "RMSE": cfg_ref["RMSE"], "R²": cfg_ref["R2"],
+            "sumber": "konfigurasi.json (seed 42)",
+        }
+    try:
+        official = read_result("hasil_uji_2024.csv")
+        row = official[official["Model"] == "Linear Regression"].iloc[0]
+        refs["Linear Regression"] = {
+            "MAE": row["MAE_rata"], "RMSE": row["RMSE_rata"], "R²": row["R2_rata"],
+            "sumber": "hasil_uji_2024.csv",
+        }
+    except (FileNotFoundError, IndexError, KeyError):
+        pass
+
+    rows = []
+    for model, ref in refs.items():
+        found = metrics[metrics["Model"] == model]
+        if found.empty:
+            continue
+        app_row = found.iloc[0]
+        for metric in ("MAE", "RMSE", "R²"):
+            diff = float(app_row[metric]) - float(ref[metric])
+            rows.append({
+                "Model": model,
+                "Metrik": metric,
+                "Hasil app": float(app_row[metric]),
+                "Acuan Tahap 4": float(ref[metric]),
+                "Selisih": diff,
+                "Sumber acuan": ref["sumber"],
+                "Status": "Cocok" if abs(diff) <= 5e-4 else "Berbeda",
+            })
+    return pd.DataFrame(rows)
+
+
 def format_table(frame: pd.DataFrame, digits: int = 4):
     numeric = frame.select_dtypes(include=[np.number]).columns
     return frame.style.format({column: f"{{:.{digits}f}}" for column in numeric})
@@ -236,7 +286,7 @@ for key, default in {
         st.session_state[key] = default
 
 with st.sidebar:
-    st.markdown("### 📊 Estimasi TPT")
+    st.markdown("### Estimasi TPT")
     st.caption("PjBL Machine Learning · Tahap 4")
     st.divider()
     st.markdown("**Masukkan dataset**")
@@ -247,7 +297,7 @@ with st.sidebar:
         + ". Kolom tahun dan tpt diperlukan untuk evaluasi 2024.",
     )
     sample_path = DATA_DIR / "dataset_TPT_2020_2024.csv"
-    if st.button("Gunakan dataset penelitian", use_container_width=True):
+    if st.button("Gunakan dataset penelitian", width="stretch"):
         if sample_path.exists():
             sample_bytes = sample_path.read_bytes()
             sample_key = hashlib.md5(sample_bytes).hexdigest()
@@ -355,7 +405,7 @@ with tab_est:
         st.dataframe(
             displayed[display_columns].round(3),
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
             column_config={
                 "provinsi": "Provinsi",
                 "wilayah": "Kabupaten/Kota",
@@ -377,7 +427,7 @@ with tab_est:
             current_results.to_csv(index=False).encode("utf-8-sig"),
             file_name="hasil_estimasi_TPT_tahap4.csv",
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
         )
 
 # ================================================================
@@ -404,7 +454,7 @@ with tab_eval:
                 f"Dihitung dari {len(test_data):,} baris tahun {TEST_YEAR} menggunakan "
                 "artefak model yang tersedia di folder models/."
             )
-            st.dataframe(format_table(metrics), hide_index=True, use_container_width=True)
+            st.dataframe(format_table(metrics), hide_index=True, width="stretch")
 
             primary = metrics[metrics["Model"] == "MLP-A (utama)"]
             if not primary.empty:
@@ -424,7 +474,7 @@ with tab_eval:
                 color_discrete_map={name: info["color"] for name, info in MODEL_INFO.items()},
             )
             chart.update_layout(showlegend=False, xaxis_title="Model", yaxis_title="RMSE")
-            st.plotly_chart(style_chart(chart), use_container_width=True)
+            st.plotly_chart(style_chart(chart), width="stretch")
 
             chosen_model = st.selectbox(
                 "Model untuk melihat hubungan aktual dan prediksi",
@@ -446,7 +496,7 @@ with tab_eval:
                 type="line", x0=0, y0=0, x1=upper, y1=upper,
                 line=dict(color="#85777E", dash="dash"),
             )
-            st.plotly_chart(style_chart(scatter), use_container_width=True)
+            st.plotly_chart(style_chart(scatter), width="stretch")
 
             residual_frame = pd.DataFrame({
                 "Residual (prediksi − aktual)": test_data[chosen_column] - test_data[TARGET]
@@ -459,7 +509,7 @@ with tab_eval:
                 title=f"Distribusi residual — {chosen_model}",
             )
             hist.add_vline(x=0, line_dash="dash", line_color="#85777E")
-            st.plotly_chart(style_chart(hist, 310), use_container_width=True)
+            st.plotly_chart(style_chart(hist, 310), width="stretch")
 
             st.info(
                 "Catatan: tabel di atas adalah evaluasi ulang dari dataset yang dimuat. "
@@ -467,40 +517,167 @@ with tab_eval:
                 "buka tab 'Hasil Tahap 4'."
             )
 
-            # Rekomendasi dihitung dari metrik pada dataset 2024 yang sedang dimuat.
-            # MAE dan RMSE terbaik adalah yang paling kecil, sedangkan R² terbaik
-            # adalah yang paling besar. Rata-rata peringkat dipakai agar ketiganya
-            # dipertimbangkan secara seimbang tanpa mencampur skala metrik.
-            ranked_metrics = metrics.copy()
-            ranked_metrics["Peringkat MAE"] = ranked_metrics["MAE"].rank(
-                ascending=True, method="average"
-            )
-            ranked_metrics["Peringkat RMSE"] = ranked_metrics["RMSE"].rank(
-                ascending=True, method="average"
-            )
-            ranked_metrics["Peringkat R²"] = ranked_metrics["R²"].rank(
-                ascending=False, method="average"
-            )
-            ranked_metrics["Skor peringkat"] = ranked_metrics[
+            # ------------------------------------------------------------
+            # Apakah dataset yang dimuat sama dengan dataset penelitian?
+            # Dicek dari ISI data uji (fitur dan TPT aktual), bukan hanya jumlah baris.
+            # Urutan baris tidak berpengaruh.
+            # ------------------------------------------------------------
+            is_research_data = False
+            try:
+                ref_all = pd.read_csv(sample_path)
+                ref_all.columns = ref_all.columns.astype(str).str.strip().str.lower()
+                ref_test = ref_all[ref_all["tahun"] == TEST_YEAR]
+                value_cols = FEATURES + [TARGET]
+                if len(ref_test) == len(test_data) == EXPECTED_TEST_ROWS:
+                    a = test_data[value_cols].to_numpy(dtype=float)
+                    b = ref_test[value_cols].to_numpy(dtype=float)
+                    a = a[np.lexsort(a.T)]
+                    b = b[np.lexsort(b.T)]
+                    is_research_data = bool(np.allclose(a, b, atol=1e-9))
+            except Exception:
+                is_research_data = False
+
+            # Pemeriksaan kesesuaian dengan angka resmi Tahap 4.
+            # Hanya berlaku bila yang dimuat adalah dataset penelitian.
+            with st.expander("Pemeriksaan kesesuaian dengan Tahap 4", expanded=False):
+                if is_research_data:
+                    check = stage4_check(metrics)
+                    if check.empty:
+                        st.info("Angka acuan Tahap 4 tidak ditemukan di folder models/ dan assets/results/.")
+                    else:
+                        st.dataframe(format_table(check, 5), hide_index=True, width="stretch")
+                        if (check["Status"] == "Cocok").all():
+                            st.success(
+                                "Perhitungan aplikasi cocok dengan angka acuan Tahap 4 "
+                                "(MLP-A seed 42 dan Linear Regression)."
+                            )
+                        else:
+                            st.warning(
+                                "Ada angka yang berbeda dari acuan Tahap 4. Periksa apakah "
+                                "berkas model sudah diubah."
+                            )
+                else:
+                    st.info(
+                        "Pemeriksaan ini hanya berlaku untuk dataset penelitian "
+                        f"({EXPECTED_TEST_ROWS} baris tahun {TEST_YEAR} dengan isi yang sama dengan Tahap 4). "
+                        "Dataset yang dimuat berbeda, sehingga angkanya tidak dibandingkan dengan Tahap 4."
+                    )
+
+            # ------------------------------------------------------------
+            # Peringkat model pembanding. Seluruh isinya dihitung dari dataset yang dimuat.
+            # MLP-B (post-hoc) tidak ikut diperingkat karena bukan model utama dan dipilih
+            # setelah melihat hasil (lihat Tahap 4).
+            # MAE dan RMSE terbaik adalah yang paling kecil, R² terbaik yang paling besar.
+            # ------------------------------------------------------------
+            ranking = metrics[metrics["Model"].isin(RANKED_MODELS)].copy()
+            ranking["Peringkat MAE"] = ranking["MAE"].rank(ascending=True, method="average")
+            ranking["Peringkat RMSE"] = ranking["RMSE"].rank(ascending=True, method="average")
+            ranking["Peringkat R²"] = ranking["R²"].rank(ascending=False, method="average")
+            ranking["Skor peringkat"] = ranking[
                 ["Peringkat MAE", "Peringkat RMSE", "Peringkat R²"]
             ].mean(axis=1)
+            ranking = ranking.sort_values(
+                ["Skor peringkat", "MAE", "RMSE"], ascending=[True, True, True]
+            ).reset_index(drop=True)
+            ranking.insert(0, "Urutan", [str(i + 1) for i in range(len(ranking))])
 
-            best_row = ranked_metrics.sort_values(
-                ["Skor peringkat", "MAE", "RMSE"],
-                ascending=[True, True, True],
-            ).iloc[0]
-
-            st.info(
-                f"**Catatan rekomendasi:** Berdasarkan evaluasi pada data tahun {TEST_YEAR} "
-                f"yang sedang dimuat, metode dengan hasil paling baik secara keseluruhan "
-                f"adalah **{best_row['Model']}**. Pemilihan ini mempertimbangkan tiga metrik "
-                f"secara seimbang: MAE sebesar **{best_row['MAE']:.4f}**, "
-                f"RMSE sebesar **{best_row['RMSE']:.4f}**, dan R² sebesar "
-                f"**{best_row['R²']:.4f}**. MAE dan RMSE yang lebih kecil serta R² "
-                f"yang lebih besar menunjukkan hasil prediksi yang lebih baik. "
-                f"Rekomendasi ini berlaku untuk dataset evaluasi yang sedang digunakan, "
-                f"dan tidak otomatis menjadi kesimpulan untuk dataset lain."
+            st.markdown("**Peringkat model pembanding (dihitung dari dataset yang dimuat)**")
+            st.dataframe(
+                format_table(ranking[["Urutan", "Model", "MAE", "RMSE", "R²", "Skor peringkat"]]),
+                hide_index=True,
+                width="stretch",
             )
+            st.caption(
+                "Skor peringkat adalah rata-rata peringkat MAE, RMSE, dan R² (makin kecil makin baik). "
+                "MLP-B (post-hoc) tidak ikut diperingkat. "
+                f"Setiap metode memakai satu artefak model (seed {SEED})."
+            )
+
+            n_ranked = len(ranking)
+            best = ranking.iloc[0]
+            best_mae = ranking.loc[ranking["MAE"].idxmin(), "Model"]
+            best_rmse = ranking.loc[ranking["RMSE"].idxmin(), "Model"]
+            best_r2 = ranking.loc[ranking["R²"].idxmax(), "Model"]
+
+            notes = [
+                f"**Peringkat 1: {best['Model']}** dengan MAE {best['MAE']:.4f}, "
+                f"RMSE {best['RMSE']:.4f}, dan R² {best['R²']:.4f} "
+                f"pada {len(test_data):,} baris data tahun {TEST_YEAR}."
+            ]
+            if best_mae == best_rmse == best_r2:
+                notes.append(f"{best_mae} terbaik pada ketiga metrik (MAE, RMSE, dan R²).")
+            else:
+                notes.append(
+                    f"Ketiga metrik tidak sepakat: MAE terbaik {best_mae}, RMSE terbaik {best_rmse}, "
+                    f"R² terbaik {best_r2}. Karena itu urutan memakai rata-rata peringkat."
+                )
+
+            main_rows = ranking[ranking["Model"] == "MLP-A (utama)"]
+            if not main_rows.empty:
+                main = main_rows.iloc[0]
+                main_pos = int(main["Urutan"])
+                if main_pos == 1:
+                    notes.append(f"MLP-A (model utama) berada di peringkat 1 dari {n_ranked} model.")
+                else:
+                    gap = float(main["RMSE"] - best["RMSE"])
+                    gap_pct = abs(gap) / float(best["RMSE"]) * 100
+                    direction = "lebih tinggi" if gap > 0 else "lebih rendah"
+                    notes.append(
+                        f"MLP-A (model utama) berada di peringkat {main_pos} dari {n_ranked} model; "
+                        f"RMSE-nya {abs(gap):.4f} ({gap_pct:.1f}%) {direction} dibanding {best['Model']}."
+                    )
+
+                base_rows = ranking[ranking["Model"] == "Linear Regression"]
+                if not base_rows.empty:
+                    base = base_rows.iloc[0]
+                    change = (float(main["RMSE"]) - float(base["RMSE"])) / float(base["RMSE"]) * 100
+                    if change < 0:
+                        notes.append(
+                            f"Dibanding baseline Linear Regression, RMSE MLP-A {abs(change):.1f}% lebih rendah."
+                        )
+                    else:
+                        notes.append(
+                            f"Dibanding baseline Linear Regression, RMSE MLP-A {abs(change):.1f}% lebih tinggi "
+                            "(tidak lebih baik dari baseline pada data ini)."
+                        )
+
+            if is_research_data:
+                # Data penelitian: bandingkan dengan peringkat resmi Tahap 4 (rata-rata 10 seed),
+                # dihitung dengan aturan yang sama dari berkas hasil.
+                try:
+                    official = read_result("ringkasan_akhir.csv")
+                    name_map = {
+                        "MLP (utama)": "MLP-A (utama)",
+                        "Linear Regression": "Linear Regression",
+                        "Random Forest": "Random Forest",
+                    }
+                    off = official[official["Model"].isin(name_map)].copy()
+                    off["Model"] = off["Model"].map(name_map)
+                    off["rk_mae"] = off["uji2024_MAE"].rank(ascending=True, method="average")
+                    off["rk_rmse"] = off["uji2024_RMSE"].rank(ascending=True, method="average")
+                    off["rk_r2"] = off["uji2024_R2"].rank(ascending=False, method="average")
+                    off["skor"] = off[["rk_mae", "rk_rmse", "rk_r2"]].mean(axis=1)
+                    off = off.sort_values(["skor", "uji2024_MAE", "uji2024_RMSE"])
+                    official_order = " > ".join(off["Model"].tolist())
+                    same = off["Model"].tolist() == ranking["Model"].tolist()
+                    notes.append(
+                        f"Urutan resmi Tahap 4 (rata-rata 10 seed, model yang sama): {official_order}. "
+                        + (
+                            "Urutan ini sama dengan peringkat di atas."
+                            if same else
+                            "Urutan ini berbeda dari peringkat di atas, karena aplikasi memakai satu artefak "
+                            f"(seed {SEED}) sedangkan angka resmi memakai rata-rata 10 seed."
+                        )
+                    )
+                except (FileNotFoundError, KeyError):
+                    pass
+            else:
+                notes.append(
+                    "Dataset yang dimuat tidak sama dengan dataset penelitian, sehingga peringkat ini "
+                    "tidak dapat dibandingkan dengan hasil resmi Tahap 4."
+                )
+
+            st.info("**Catatan peringkat (dihitung dari dataset yang dimuat)**\n\n" + "\n".join(f"- {n}" for n in notes))
 
 # ================================================================
 # TAB 3 — HASIL EKSPERIMEN RESMI TAHAP 4
@@ -530,17 +707,17 @@ with tab_result:
             "Skema utama: model dilatih menggunakan data 2020–2023 dan diuji pada 514 wilayah tahun 2024. "
             "MLP dan Random Forest merupakan rata-rata 10 seed (42–51)."
         )
-        st.dataframe(format_table(test_view), hide_index=True, use_container_width=True)
+        st.dataframe(format_table(test_view), hide_index=True, width="stretch")
 
         st.markdown("#### B. Validasi GroupKFold")
         st.caption(
             "Validasi silang 5 lipatan berdasarkan wilayah. Nilai MLP dan Random Forest diringkas dari 10 seed."
         )
-        st.dataframe(format_table(group_view), hide_index=True, use_container_width=True)
+        st.dataframe(format_table(group_view), hide_index=True, width="stretch")
 
         st.markdown("#### C. MLP-A dan MLP-B")
         mlp_compare = read_result("perbandingan_mlp_a_b.csv", index_col=0).reset_index(names="Eksperimen")
-        st.dataframe(mlp_compare, hide_index=True, use_container_width=True)
+        st.dataframe(mlp_compare, hide_index=True, width="stretch")
         st.caption(
             "MLP-A adalah hasil utama (tuning GroupKFold). MLP-B menggunakan tuning temporal dan berstatus post-hoc; "
             "hasil MLP-B tidak menggantikan hasil utama penelitian."
@@ -558,7 +735,7 @@ with tab_result:
             for column, (filename, caption) in zip((left, right), image_captions[start:start + 2]):
                 image_path = FIGURES_DIR / filename
                 if image_path.exists():
-                    column.image(str(image_path), caption=caption, use_container_width=True)
+                    column.image(str(image_path), caption=caption, width="stretch")
                 else:
                     column.warning(f"Gambar belum ditemukan: {filename}")
 
@@ -576,7 +753,7 @@ with tab_result:
             }
             selected_extra = st.selectbox("Pilih hasil analisis", list(extra_options))
             extra_data = read_result(extra_options[selected_extra])
-            st.dataframe(extra_data, hide_index=True, use_container_width=True)
+            st.dataframe(extra_data, hide_index=True, width="stretch")
 
     except FileNotFoundError as exc:
         st.error(str(exc))

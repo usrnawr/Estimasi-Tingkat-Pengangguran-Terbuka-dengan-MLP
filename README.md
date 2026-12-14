@@ -23,7 +23,7 @@ Aplikasi Streamlit untuk menampilkan estimasi TPT kabupaten/kota Indonesia berda
 - MLP-B adalah eksperimen temporal tambahan berstatus post-hoc, bukan pengganti MLP-A.
 - Evaluasi 2024 di tab aplikasi menghitung ulang metrik dari dataset yang sedang dimuat dan model artefak tunggal.
 - Tab Hasil Tahap 4 membaca ringkasan eksperimen tersimpan, termasuk rata-rata 10 seed untuk MLP-A dan Random Forest serta GroupKFold. Karena itu, hasil pada dua tab tersebut tidak selalu identik.
-- Ridge dan Dummy tersedia pada tabel hasil eksperimen, tetapi tidak ditampilkan sebagai prediktor input manual karena artefak modelnya tidak tersedia di folder `models/`.
+- Ridge dan Dummy tersedia pada tabel hasil eksperimen, tetapi tidak ditampilkan sebagai prediktor karena artefak modelnya tidak tersedia di folder `models/`.
 - Hasil estimasi merupakan keluaran model dan bukan angka resmi BPS.
 
 Sumber dataset: Badan Pusat Statistik (BPS).
