@@ -53,11 +53,7 @@
     "max_features": 0.5
   },
   "versi": {
-<<<<<<< HEAD
     "python": "3.12.3",
-=======
-    "python": "3.14.3",
->>>>>>> origin/main
     "pandas": "3.0.6",
     "numpy": "2.5.4",
     "scikit-learn": "1.9.1"
